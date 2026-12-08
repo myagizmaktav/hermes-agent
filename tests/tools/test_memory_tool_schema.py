@@ -117,3 +117,17 @@ def test_background_review_one_item_remove_of_the_last_entry_is_staged_not_appli
         reset_current_write_origin(token)
     assert result["staged"] is True
     assert store.user_entries == ["Name: Alice"]
+
+
+def test_op_properties_are_ordered_so_a_schema_order_decoder_can_emit_every_op_shape():
+    """Grammar-constrained decoders (llama.cpp's schema-to-grammar, used for tool calls by
+    llama-server) emit an object's properties only in schema order. A patch op written
+    old_text-first could never carry content when content preceded old_text, so every patch
+    failed with 'content is required' on such backends while add worked (#166005)."""
+    item = MEMORY_SCHEMA["parameters"]["properties"]["operations"]["items"]
+    order = list(item["properties"])
+    for shape in (["action", "content"],                 # add
+                  ["action", "old_text", "content"],     # patch: the span, then its replacement
+                  ["action", "old_text"]):               # remove
+        positions = [order.index(key) for key in shape]
+        assert positions == sorted(positions), (shape, order)

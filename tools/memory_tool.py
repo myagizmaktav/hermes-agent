@@ -419,16 +419,19 @@ MEMORY_SCHEMA: dict[str, Any] = {
                     "type": "object",
                     "properties": {
                         "action": {"type": "string", "enum": ["add", "patch", "remove"]},
-                        "content": {
-                            "type": "string",
-                            "description": ("Required for 'add' and 'patch'. For 'add', the new entry. For 'patch', "
-                                            "the text that replaces old_text; the rest of the entry is kept."),
-                        },
+                        # old_text precedes content: grammar-constrained decoders (llama.cpp's
+                        # schema-to-grammar) emit properties only in schema order, so a patch that
+                        # writes old_text first could otherwise never emit content (#166005).
                         "old_text": {
                             "type": "string",
                             "description": ("REQUIRED for 'patch' and 'remove': text from one entry. 'patch' replaces "
                                             "exactly this span (it must occur once in the entry); 'remove' deletes the "
                                             "whole entry. Omit for 'add'."),
+                        },
+                        "content": {
+                            "type": "string",
+                            "description": ("Required for 'add' and 'patch'. For 'add', the new entry. For 'patch', "
+                                            "the text that replaces old_text; the rest of the entry is kept."),
                         },
                     },
                     "required": ["action"],
